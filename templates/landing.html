@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NEU Assistant — AI-Powered Campus Intelligence</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+    :root {
+      --red:        #c8102e;
+      --red-bright: #e84060;
+      --red-glow:   rgba(200,16,46,0.35);
+      --red-dim:    rgba(200,16,46,0.12);
+      --dark:       #07070e;
+      --dark-2:     #0d0d1a;
+      --dark-3:     #13131f;
+      --card:       rgba(255,255,255,0.04);
+      --border:     rgba(255,255,255,0.08);
+      --text:       #f1f5f9;
+      --muted:      #94a3b8;
+      --indigo:     #818cf8;
+      --cyan:       #38bdf8;
+      --green:      #34d399;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ══════════ NAV ══════════ */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 16px 56px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(7,7,14,0.65);
+      backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.3s;
+    }
+    nav.scrolled { background: rgba(7,7,14,0.96); }
+
+    .nav-logo { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+    .nav-logo-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--red), var(--red-bright));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 16px var(--red-glow);
+    }
+    .nav-logo-text { font-size: 17px; font-weight: 700; letter-spacing: -0.4px; color: var(--text); }
+
+    .nav-links { display: flex; align-items: center; gap: 36px; list-style: none; }
+    .nav-links a { font-size: 13.5px; font-weight: 500; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-ghost {
+      padding: 8px 20px; border-radius: 9px;
+      border: 1px solid var(--border);
+      font-size: 13.5px; font-weight: 500; color: var(--text);
+      text-decoration: none; background: transparent;
+      transition: all 0.2s; cursor: pointer; font-family: inherit;
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.05); }
+    .btn-nav-cta {
+      padding: 8px 22px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--red), var(--red-bright));
+      font-size: 13.5px; font-weight: 600; color: white;
+      text-decoration: none; border: none; cursor: pointer;
+      box-shadow: 0 4px 16px var(--red-glow);
+      transition: all 0.2s; font-family: inherit;
+    }
+    .btn-nav-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 24px var(--red-glow); }
+
+    /* ══════════ HERO ══════════ */
+    #hero {
+      position: relative;
+      height: 100vh; min-height: 720px;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    #heroCanvas {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      display: block;
+    }
+    .hero-content {
+      position: relative; z-index: 2;
+      text-align: center;
+      max-width: 820px; padding: 0 28px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(200,16,46,0.12);
+      border: 1px solid rgba(200,16,46,0.3);
+      border-radius: 100px;
+      padding: 6px 18px;
+      font-size: 12.5px; font-weight: 600; color: #ff8fa3;
+      margin-bottom: 32px; letter-spacing: 0.3px;
+      animation: fadeDown 0.8s ease both;
+    }
+    .badge-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--red-bright);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(0.75)} }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(24px)}  to{opacity:1;transform:translateY(0)} }
+
+    h1 {
+      font-size: clamp(42px, 6.5vw, 80px);
+      font-weight: 900;
+      letter-spacing: -3px;
+      line-height: 1.0;
+      margin-bottom: 26px;
+      animation: fadeUp 0.9s 0.15s ease both;
+    }
+    .h1-white {
+      background: linear-gradient(160deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .h1-accent {
+      background: linear-gradient(135deg, var(--red) 0%, #ff6b9d 45%, var(--indigo) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: 18px; color: var(--muted); line-height: 1.75;
+      max-width: 560px; margin: 0 auto 44px;
+      animation: fadeUp 0.9s 0.3s ease both;
+    }
+    .typed-wrap { color: var(--text); font-weight: 500; }
+    .cursor {
+      display: inline-block; width: 2px; height: 18px;
+      background: var(--red-bright); margin-left: 2px;
+      vertical-align: middle;
+      animation: blink 0.9s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .hero-btns {
+      display: flex; align-items: center; justify-content: center;
+      gap: 14px; flex-wrap: wrap;
+      animation: fadeUp 0.9s 0.45s ease both;
+    }
+    .btn-hero {
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 15px 34px; border-radius: 13px;
+      font-size: 15px; font-weight: 700; text-decoration: none;
+      transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+    }
+    .btn-hero.primary {
+      background: linear-gradient(135deg, var(--red), var(--red-bright));
+      color: white;
+      box-shadow: 0 8px 32px var(--red-glow), 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .btn-hero.primary:hover { transform: translateY(-2px); box-shadow: 0 14px 44px var(--red-glow); }
+    .btn-hero.secondary {
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(12px);
+    }
+    .btn-hero.secondary:hover { border-color: rgba(255,255,255,0.22); background: rgba(255,255,255,0.09); transform: translateY(-1px); }
+    .btn-hero svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    .hero-fade {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 200px;
+      background: linear-gradient(to bottom, transparent, var(--dark));
+      pointer-events: none; z-index: 1;
+    }
+    .scroll-hint {
+      position: absolute; bottom: 30px; left: 50%;
+      transform: translateX(-50%); z-index: 2;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      color: var(--muted); font-size: 10.5px; letter-spacing: 1.5px;
+      text-transform: uppercase; font-weight: 600;
+      animation: scrollBounce 2.5s ease-in-out infinite;
+    }
+    @keyframes scrollBounce { 0%,100%{transform:translateX(-50%) translateY(0)} 60%{transform:translateX(-50%) translateY(8px)} }
+    .scroll-hint svg { width: 18px; height: 18px; stroke: var(--muted); }
+
+    /* ══════════ BRAND BAR ══════════ */
+    .brand-bar {
+      background: var(--dark-2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0; overflow: hidden;
+    }
+    .brand-track {
+      display: flex; gap: 64px; align-items: center;
+      animation: scroll 25s linear infinite;
+      width: max-content;
+    }
+    @keyframes scroll { to { transform: translateX(-50%); } }
+    .brand-item {
+      font-size: 13px; font-weight: 600; color: var(--muted);
+      white-space: nowrap; display: flex; align-items: center; gap: 8px;
+    }
+    .brand-item span { font-size: 18px; }
+
+    /* ══════════ SECTIONS ══════════ */
+    .section-inner { max-width: 1120px; margin: 0 auto; padding: 108px 52px; }
+
+    .section-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11.5px; font-weight: 700; letter-spacing: 1.8px;
+      text-transform: uppercase; color: var(--red-bright);
+      margin-bottom: 18px;
+    }
+    .section-eyebrow::before { content:''; display:block; width:18px; height:2px; background:var(--red); border-radius:2px; }
+
+    .section-title {
+      font-size: clamp(30px, 4vw, 46px);
+      font-weight: 800; letter-spacing: -1.2px; line-height: 1.12;
+      margin-bottom: 18px;
+    }
+    .section-sub {
+      font-size: 17px; color: var(--muted); line-height: 1.75;
+      max-width: 500px; margin-bottom: 68px;
+    }
+
+    /* ══════════ FEATURES ══════════ */
+    #features { background: var(--dark-2); }
+    .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .feat-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 22px; padding: 34px 30px;
+      transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+      position: relative; overflow: hidden;
+    }
+    .feat-card::after {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(200,16,46,0.6), transparent);
+      opacity: 0; transition: opacity 0.35s;
+    }
+    .feat-card:hover {
+      border-color: rgba(200,16,46,0.28);
+      transform: translateY(-6px);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5), 0 0 0 1px rgba(200,16,46,0.12);
+    }
+    .feat-card:hover::after { opacity: 1; }
+
+    .feat-icon {
+      width: 54px; height: 54px; border-radius: 15px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; margin-bottom: 22px;
+    }
+    .ic-red    { background: rgba(200,16,46,0.14); }
+    .ic-indigo { background: rgba(129,140,248,0.14); }
+    .ic-cyan   { background: rgba(56,189,248,0.14); }
+    .ic-green  { background: rgba(52,211,153,0.14); }
+    .ic-amber  { background: rgba(251,191,36,0.14); }
+    .ic-pink   { background: rgba(244,114,182,0.14); }
+
+    .feat-title { font-size: 17px; font-weight: 700; margin-bottom: 11px; }
+    .feat-desc  { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+    /* ══════════ LIVE PREVIEW ══════════ */
+    #live { background: var(--dark); }
+    .live-layout {
+      display: grid; grid-template-columns: 1fr 1.6fr; gap: 52px; align-items: center;
+    }
+    .live-text .section-sub { margin-bottom: 32px; }
+
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(34,197,94,0.1);
+      border: 1px solid rgba(34,197,94,0.22);
+      border-radius: 100px; padding: 5px 13px;
+      font-size: 12px; font-weight: 700; color: #4ade80;
+      margin-bottom: 28px;
+    }
+    .live-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; animation: pulse 2s infinite; }
+
+    .live-cards { display: flex; flex-direction: column; gap: 12px; }
+    .live-card {
+      background: var(--dark-3);
+      border: 1px solid var(--border);
+      border-radius: 18px; padding: 22px 22px;
+      transition: border-color 0.25s, transform 0.25s;
+    }
+    .live-card:hover { border-color: rgba(255,255,255,0.14); transform: translateX(4px); }
+
+    .lc-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .lc-title { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .lc-badge {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.22);
+      border-radius: 100px; padding: 2px 9px;
+      font-size: 10px; font-weight: 800; color: #4ade80; letter-spacing: 0.5px;
+    }
+    .lc-dot { width: 5px; height: 5px; border-radius: 50%; background: #22c55e; animation: pulse 2s infinite; }
+
+    .ev-row { padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .ev-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .ev-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+    .ev-meta { font-size: 11.5px; color: var(--red-bright); }
+
+    .pk-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .pk-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .pk-name { font-size: 12.5px; color: var(--muted); }
+    .pk-num  { font-size: 20px; font-weight: 800; }
+    .c-ok    { color: #4ade80; }
+    .c-low   { color: #fbbf24; }
+
+    /* ══════════ HOW IT WORKS ══════════ */
+    #how { background: var(--dark-2); }
+    .steps-wrap { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; position: relative; margin-top: 0; }
+    .steps-wrap::before {
+      content:'';
+      position: absolute; top: 32px; left: calc(16.67% + 20px); right: calc(16.67% + 20px);
+      height: 1px;
+      background: linear-gradient(90deg, var(--red), var(--indigo), var(--cyan));
+    }
+    .step { text-align: center; padding: 0 28px; }
+    .step-num {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--red), var(--red-bright));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 900; margin: 0 auto 28px;
+      box-shadow: 0 8px 32px var(--red-glow);
+      position: relative; z-index: 1;
+    }
+    .step-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+    .step-desc  { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+    /* ══════════ STATS ══════════ */
+    #stats {
+      background: var(--dark);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .stats-row { display: grid; grid-template-columns: repeat(4,1fr); }
+    .stat-item {
+      text-align: center; padding: 64px 24px;
+      border-right: 1px solid var(--border);
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-num {
+      font-size: 52px; font-weight: 900; letter-spacing: -2px; line-height: 1;
+      background: linear-gradient(135deg, #ffffff 0%, var(--red-bright) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .stat-label { font-size: 13.5px; color: var(--muted); margin-top: 8px; font-weight: 500; }
+
+    /* ══════════ CTA ══════════ */
+    #cta { background: var(--dark-2); }
+    .cta-inner { max-width: 1120px; margin: 0 auto; padding: 108px 52px; text-align: center; }
+    .cta-card {
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, rgba(200,16,46,0.14) 0%, rgba(129,140,248,0.08) 100%);
+      border: 1px solid rgba(200,16,46,0.22);
+      border-radius: 30px; padding: 80px 52px;
+    }
+    .cta-card::before {
+      content:''; position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(200,16,46,0.14) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 50%, rgba(129,140,248,0.09) 0%, transparent 55%);
+      pointer-events: none;
+    }
+    .cta-title {
+      font-size: clamp(30px, 4.5vw, 52px); font-weight: 900;
+      letter-spacing: -1.8px; line-height: 1.08; margin-bottom: 22px;
+    }
+    .cta-sub { font-size: 18px; color: var(--muted); margin-bottom: 44px; }
+    .btn-cta {
+      display: inline-flex; align-items: center; gap: 11px;
+      padding: 17px 44px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--red), var(--red-bright));
+      font-size: 16px; font-weight: 700; color: white; text-decoration: none;
+      box-shadow: 0 8px 36px var(--red-glow);
+      transition: all 0.25s;
+    }
+    .btn-cta:hover { transform: translateY(-3px); box-shadow: 0 18px 52px var(--red-glow); }
+    .btn-cta svg { width: 20px; height: 20px; }
+
+    .cta-note { margin-top: 20px; font-size: 13px; color: var(--muted); }
+    .cta-note a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ══════════ FOOTER ══════════ */
+    footer {
+      background: var(--dark);
+      border-top: 1px solid var(--border);
+      padding: 36px 56px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 20px;
+    }
+    .footer-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .footer-logo-icon {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--red), var(--red-bright));
+      display: flex; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .footer-logo-text { font-size: 14px; font-weight: 700; color: var(--text); }
+    .footer-copy { font-size: 12.5px; color: var(--muted); }
+    .footer-links { display: flex; gap: 28px; }
+    .footer-links a { font-size: 12.5px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--text); }
+
+    /* ══════════ REVEAL ══════════ */
+    .reveal {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity 0.75s cubic-bezier(0.4,0,0.2,1), transform 0.75s cubic-bezier(0.4,0,0.2,1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .d1 { transition-delay: 0.08s; }
+    .d2 { transition-delay: 0.18s; }
+    .d3 { transition-delay: 0.28s; }
+    .d4 { transition-delay: 0.38s; }
+    .d5 { transition-delay: 0.48s; }
+    .d6 { transition-delay: 0.58s; }
+
+    /* ══════════ RESPONSIVE ══════════ */
+    @media (max-width: 960px) {
+      nav { padding: 14px 24px; }
+      .nav-links { display: none; }
+      .section-inner { padding: 72px 24px; }
+      .feat-grid { grid-template-columns: 1fr; }
+      .live-layout { grid-template-columns: 1fr; }
+      .steps-wrap { grid-template-columns: 1fr; gap: 48px; }
+      .steps-wrap::before { display: none; }
+      .stats-row { grid-template-columns: repeat(2,1fr); }
+      .stat-item { border-right: none; border-bottom: 1px solid var(--border); }
+      footer { flex-direction: column; padding: 28px 24px; }
+      .cta-card { padding: 52px 28px; }
+      .cta-inner { padding: 72px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════ NAV ════ -->
+<nav id="mainNav">
+  <a class="nav-logo" href="/">
+    <div class="nav-logo-icon">🐾</div>
+    <span class="nav-logo-text">NEU Assistant</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#live">Live Data</a></li>
+    <li><a href="#how">How it Works</a></li>
+  </ul>
+  <div class="nav-actions">
+    <a href="/login" class="btn-ghost">Sign In</a>
+    <a href="/login" class="btn-nav-cta">Get Started</a>
+  </div>
+</nav>
+
+<!-- ════ HERO ════ -->
+<section id="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      AI-Powered Campus Intelligence
+    </div>
+    <h1>
+      <span class="h1-white">Your Intelligent</span><br>
+      <span class="h1-accent">Campus Companion</span>
+    </h1>
+    <p class="hero-sub">
+      Ask anything about Northeastern — get instant answers on<br>
+      <span class="typed-wrap" id="typedText"></span><span class="cursor"></span>
+    </p>
+    <div class="hero-btns">
+      <a href="/login" class="btn-hero primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Get Started Free
+      </a>
+      <a href="#features" class="btn-hero secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+        Explore Features
+      </a>
+    </div>
+  </div>
+  <div class="hero-fade"></div>
+  <div class="scroll-hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    Scroll
+  </div>
+</section>
+
+<!-- ════ BRAND BAR ════ -->
+<div class="brand-bar">
+  <div class="brand-track">
+    <div class="brand-item"><span>📍</span> Boston, MA</div>
+    <div class="brand-item"><span>🎓</span> Northeastern University</div>
+    <div class="brand-item"><span>🤖</span> Llama 3.3 70B</div>
+    <div class="brand-item"><span>⚡</span> Powered by Groq</div>
+    <div class="brand-item"><span>📅</span> Live Events</div>
+    <div class="brand-item"><span>🅿️</span> Real-time Parking</div>
+    <div class="brand-item"><span>📰</span> Campus News</div>
+    <div class="brand-item"><span>🔐</span> Google OAuth</div>
+    <!-- duplicate for loop -->
+    <div class="brand-item"><span>📍</span> Boston, MA</div>
+    <div class="brand-item"><span>🎓</span> Northeastern University</div>
+    <div class="brand-item"><span>🤖</span> Llama 3.3 70B</div>
+    <div class="brand-item"><span>⚡</span> Powered by Groq</div>
+    <div class="brand-item"><span>📅</span> Live Events</div>
+    <div class="brand-item"><span>🅿️</span> Real-time Parking</div>
+    <div class="brand-item"><span>📰</span> Campus News</div>
+    <div class="brand-item"><span>🔐</span> Google OAuth</div>
+  </div>
+</div>
+
+<!-- ════ FEATURES ════ -->
+<section id="features">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-eyebrow">Features</div>
+      <h2 class="section-title">Everything you need,<br>right on campus</h2>
+      <p class="section-sub">From live parking to personalized event picks — all in one intelligent assistant.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card reveal d1">
+        <div class="feat-icon ic-red">🤖</div>
+        <div class="feat-title">Agentic AI Reasoning</div>
+        <div class="feat-desc">Multi-step decision making that combines data sources, detects conflicts, and gives context-aware recommendations — not just Q&A.</div>
+      </div>
+      <div class="feat-card reveal d2">
+        <div class="feat-icon ic-indigo">📅</div>
+        <div class="feat-title">Live Events Feed</div>
+        <div class="feat-desc">Real-time campus events, lectures, and workshops pulled directly from events.northeastern.edu, refreshed every 2 minutes.</div>
+      </div>
+      <div class="feat-card reveal d3">
+        <div class="feat-icon ic-cyan">🅿️</div>
+        <div class="feat-title">Live Parking Data</div>
+        <div class="feat-desc">Check available spaces at all NEU garages in real time. Never waste time circling — know before you go.</div>
+      </div>
+      <div class="feat-card reveal d4">
+        <div class="feat-icon ic-green">📰</div>
+        <div class="feat-title">Campus News</div>
+        <div class="feat-desc">Stay current with the latest research breakthroughs, announcements, and stories from Northeastern's newsroom.</div>
+      </div>
+      <div class="feat-card reveal d5">
+        <div class="feat-icon ic-amber">🎓</div>
+        <div class="feat-title">Academic Advisor</div>
+        <div class="feat-desc">Ask about co-op programs, financial aid, admissions requirements, and academic policies from a 12K+ page knowledge base.</div>
+      </div>
+      <div class="feat-card reveal d6">
+        <div class="feat-icon ic-pink">💬</div>
+        <div class="feat-title">Persistent History</div>
+        <div class="feat-desc">All conversations are saved securely to your account. Pick up right where you left off, anytime.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════ LIVE PREVIEW ════ -->
+<section id="live">
+  <div class="section-inner">
+    <div class="live-layout">
+      <div class="live-text reveal">
+        <div class="live-pill"><div class="live-pill-dot"></div>Refreshed every 2 minutes</div>
+        <div class="section-eyebrow">Live Data</div>
+        <h2 class="section-title">Real-time campus data, always fresh</h2>
+        <p class="section-sub">No more guessing if there's parking or what's on today. The assistant always knows.</p>
+        <a href="/login" class="btn-hero primary" style="display:inline-flex;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Try it now
+        </a>
+      </div>
+      <div class="live-cards reveal d2">
+        <div class="live-card">
+          <div class="lc-head">
+            <span class="lc-title">📅 Upcoming Events</span>
+            <span class="lc-badge"><div class="lc-dot"></div>LIVE</span>
+          </div>
+          <div class="ev-row">
+            <div class="ev-name">AI in Healthcare Symposium</div>
+            <div class="ev-meta">Today · 3:00 PM · Snell Library</div>
+          </div>
+          <div class="ev-row">
+            <div class="ev-name">Entrepreneurship Networking Night</div>
+            <div class="ev-meta">Tomorrow · 6:00 PM · Curry Center</div>
+          </div>
+          <div class="ev-row">
+            <div class="ev-name">CS Research Showcase</div>
+            <div class="ev-meta">Fri · 2:00 PM · ISEC Building</div>
+          </div>
+        </div>
+        <div class="live-card">
+          <div class="lc-head">
+            <span class="lc-title">🅿️ Parking Availability</span>
+            <span class="lc-badge"><div class="lc-dot"></div>LIVE</span>
+          </div>
+          <div class="pk-row"><span class="pk-name">West Village Garage</span><span class="pk-num c-ok">342</span></div>
+          <div class="pk-row"><span class="pk-name">Renaissance Park</span><span class="pk-num c-ok">201</span></div>
+          <div class="pk-row"><span class="pk-name">Gainsborough Garage</span><span class="pk-num c-low">47</span></div>
+          <div class="pk-row"><span class="pk-name">Columbus Garage</span><span class="pk-num c-ok">189</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════ HOW IT WORKS ════ -->
+<section id="how">
+  <div class="section-inner" style="text-align:center;">
+    <div class="reveal" style="display:flex;flex-direction:column;align-items:center;">
+      <div class="section-eyebrow">How it Works</div>
+      <h2 class="section-title">Simple. Smart. Instant.</h2>
+      <p class="section-sub" style="margin-left:auto;margin-right:auto;">Three steps from sign-in to campus intelligence.</p>
+    </div>
+    <div class="steps-wrap">
+      <div class="step reveal d1">
+        <div class="step-num">1</div>
+        <div class="step-title">Sign In</div>
+        <div class="step-desc">Use Google, Microsoft, or GitHub for instant, secure access. No passwords, no friction.</div>
+      </div>
+      <div class="step reveal d2">
+        <div class="step-num">2</div>
+        <div class="step-title">Ask Anything</div>
+        <div class="step-desc">Type your question naturally. The AI understands context, intent, and your campus needs.</div>
+      </div>
+      <div class="step reveal d3">
+        <div class="step-num">3</div>
+        <div class="step-title">Get Smart Answers</div>
+        <div class="step-desc">Receive personalized, real-time recommendations powered by live campus data and AI reasoning.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════ STATS ════ -->
+<section id="stats">
+  <div class="stats-row">
+    <div class="stat-item reveal">
+      <div class="stat-num" data-target="12800">0</div>
+      <div class="stat-label">Knowledge Chunks</div>
+    </div>
+    <div class="stat-item reveal d1">
+      <div class="stat-num" data-target="5">0</div>
+      <div class="stat-label">Live Data Sources</div>
+    </div>
+    <div class="stat-item reveal d2">
+      <div class="stat-num">24/7</div>
+      <div class="stat-label">Always Available</div>
+    </div>
+    <div class="stat-item reveal d3">
+      <div class="stat-num">70B+</div>
+      <div class="stat-label">Parameter AI Model</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════ CTA ════ -->
+<section id="cta">
+  <div class="cta-inner">
+    <div class="cta-card reveal">
+      <h2 class="cta-title">Ready to transform your<br>campus experience?</h2>
+      <p class="cta-sub">Join Northeastern students who ask smarter questions every day.</p>
+      <a href="/login" class="btn-cta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Start Now — It's Free
+      </a>
+      <p class="cta-note">Sign in with Google · No password needed</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════ FOOTER ════ -->
+<footer>
+  <a class="footer-logo" href="/">
+    <div class="footer-logo-icon">🐾</div>
+    <span class="footer-logo-text">NEU Assistant</span>
+  </a>
+  <div class="footer-copy">© 2025 NEU Assistant · Built for Northeastern University</div>
+  <div class="footer-links">
+    <a href="/login">Sign In</a>
+    <a href="#features">Features</a>
+    <a href="https://northeastern.edu" target="_blank">northeastern.edu</a>
+  </div>
+</footer>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  THREE.JS  —  Hero background
+// ══════════════════════════════════════════════════════
+(function () {
+  const canvas   = document.getElementById('heroCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x07070e, 1);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.z = 24;
+
+  function resize() {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Star field
+  const STARS = 2000;
+  const sPos  = new Float32Array(STARS * 3);
+  for (let i = 0; i < STARS; i++) {
+    sPos[i*3]   = (Math.random() - 0.5) * 240;
+    sPos[i*3+1] = (Math.random() - 0.5) * 240;
+    sPos[i*3+2] = (Math.random() - 0.5) * 120 - 10;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color: 0xffffff, size: 0.13, transparent: true, opacity: 0.5
+  }));
+  scene.add(stars);
+
+  // Central glowing sphere
+  const coreMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(3.0, 64, 64),
+    new THREE.MeshPhongMaterial({ color: 0xc8102e, emissive: 0x600010, shininess: 130, transparent: true, opacity: 0.92 })
+  );
+  scene.add(coreMesh);
+
+  // Icosahedron wireframe over sphere
+  const wireMesh = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(3.25, 2),
+    new THREE.MeshBasicMaterial({ color: 0xff6b9d, wireframe: true, transparent: true, opacity: 0.16 })
+  );
+  scene.add(wireMesh);
+
+  // Orbiting rings
+  const ringDefs = [
+    { r: 4.6,  tube: 0.045, color: 0xc8102e, rx:  Math.PI/3,   ry: 0,           op: 0.72 },
+    { r: 5.8,  tube: 0.028, color: 0x818cf8, rx: -Math.PI/5,   ry:  Math.PI/4,  op: 0.5  },
+    { r: 7.0,  tube: 0.020, color: 0x38bdf8, rx:  Math.PI/7,   ry: -Math.PI/3,  op: 0.38 },
+    { r: 8.2,  tube: 0.013, color: 0x34d399, rx: -Math.PI/9,   ry:  Math.PI/7,  op: 0.28 },
+  ];
+  const rings = ringDefs.map(d => {
+    const m = new THREE.Mesh(
+      new THREE.TorusGeometry(d.r, d.tube, 8, 160),
+      new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: d.op })
+    );
+    m.rotation.x = d.rx; m.rotation.y = d.ry;
+    scene.add(m); return m;
+  });
+
+  // Orbit particles
+  const OP = 72, opPos = new Float32Array(OP * 3);
+  for (let i = 0; i < OP; i++) {
+    const a = (i / OP) * Math.PI * 2;
+    const r = 6.0 + (Math.random() - 0.5) * 3.5;
+    opPos[i*3]   = Math.cos(a) * r;
+    opPos[i*3+1] = (Math.random() - 0.5) * 2.5;
+    opPos[i*3+2] = Math.sin(a) * r;
+  }
+  const opGeo = new THREE.BufferGeometry();
+  opGeo.setAttribute('position', new THREE.BufferAttribute(opPos, 3));
+  const orbitPts = new THREE.Points(opGeo, new THREE.PointsMaterial({
+    color: 0xffd700, size: 0.10, transparent: true, opacity: 0.8
+  }));
+  scene.add(orbitPts);
+
+  // Floating wireframe shapes
+  const shapeDefs = [
+    { G: new THREE.IcosahedronGeometry(0.55, 0), p: [-12, 5, -6],   c: 0xc8102e, sp: 0.40 },
+    { G: new THREE.OctahedronGeometry(0.60, 0),  p: [ 11,-3, -5],   c: 0x818cf8, sp: 0.60 },
+    { G: new THREE.TetrahedronGeometry(0.55, 0), p: [ -9,-6, -9],   c: 0x38bdf8, sp: 0.50 },
+    { G: new THREE.BoxGeometry(0.65,0.65,0.65),  p: [ 13, 6,-11],   c: 0x34d399, sp: 0.35 },
+    { G: new THREE.IcosahedronGeometry(0.40, 0), p: [  8, 8, -5],   c: 0xff6b9d, sp: 0.55 },
+    { G: new THREE.OctahedronGeometry(0.45, 0),  p: [-14, 1,-13],   c: 0xfbbf24, sp: 0.45 },
+    { G: new THREE.TetrahedronGeometry(0.42, 0), p: [  5,-9, -7],   c: 0xa78bfa, sp: 0.48 },
+    { G: new THREE.BoxGeometry(0.50,0.50,0.50),  p: [-6,  9, -8],   c: 0x22d3ee, sp: 0.52 },
+  ];
+  const floatShapes = shapeDefs.map(d => {
+    const m = new THREE.Mesh(d.G, new THREE.MeshBasicMaterial({
+      color: d.c, wireframe: true, transparent: true, opacity: 0.48
+    }));
+    m.position.set(...d.p);
+    m.userData = { sp: d.sp, off: Math.random() * Math.PI * 2, baseY: d.p[1] };
+    scene.add(m); return m;
+  });
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.15));
+  const redPt = new THREE.PointLight(0xc8102e, 5, 32);
+  redPt.position.set(0, 0, 6);
+  scene.add(redPt);
+  const bluePt = new THREE.PointLight(0x818cf8, 2.5, 28);
+  bluePt.position.set(-10, 6, 0);
+  scene.add(bluePt);
+
+  // Mouse parallax
+  let mx = 0, my = 0;
+  document.addEventListener('mousemove', e => {
+    mx = (e.clientX / window.innerWidth  - 0.5) * 4;
+    my = (e.clientY / window.innerHeight - 0.5) * -3;
+  });
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.008;
+
+    coreMesh.rotation.y = t * 0.22;
+    coreMesh.rotation.x = Math.sin(t * 0.35) * 0.10;
+    wireMesh.rotation.y = -t * 0.14;
+    wireMesh.rotation.x =  t * 0.09;
+
+    rings[0].rotation.z =  t * 0.52;
+    rings[1].rotation.z = -t * 0.37;
+    rings[2].rotation.z =  t * 0.26;
+    rings[3].rotation.z = -t * 0.19;
+
+    orbitPts.rotation.y =  t * 0.65;
+    orbitPts.rotation.x =  Math.sin(t * 0.22) * 0.32;
+
+    floatShapes.forEach(m => {
+      m.rotation.x += 0.007 * m.userData.sp;
+      m.rotation.y += 0.010 * m.userData.sp;
+      m.position.y  = m.userData.baseY + Math.sin(t * m.userData.sp + m.userData.off) * 0.55;
+    });
+
+    stars.rotation.y = t * 0.008;
+    redPt.intensity  = 4.2 + Math.sin(t * 1.6) * 1.8;
+
+    camera.position.x += (mx - camera.position.x) * 0.045;
+    camera.position.y += (my - camera.position.y) * 0.045;
+    camera.lookAt(scene.position);
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ══════════════════════════════════════════════════════
+//  TYPING EFFECT
+// ══════════════════════════════════════════════════════
+(function () {
+  const phrases = [
+    'events happening today.',
+    'parking availability.',
+    'co-op opportunities.',
+    'financial aid options.',
+    'campus news.',
+    'admissions requirements.',
+    'research programs.',
+    'course schedules.',
+  ];
+  const el = document.getElementById('typedText');
+  let pi = 0, ci = 0, del = false;
+
+  function tick() {
+    const p = phrases[pi];
+    if (!del) {
+      el.textContent = p.slice(0, ++ci);
+      if (ci === p.length) { del = true; return setTimeout(tick, 2000); }
+    } else {
+      el.textContent = p.slice(0, --ci);
+      if (ci === 0) { del = false; pi = (pi + 1) % phrases.length; return setTimeout(tick, 350); }
+    }
+    setTimeout(tick, del ? 45 : 75);
+  }
+  setTimeout(tick, 1000);
+})();
+
+// ══════════════════════════════════════════════════════
+//  SCROLL REVEAL
+// ══════════════════════════════════════════════════════
+(function () {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.10 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+})();
+
+// ══════════════════════════════════════════════════════
+//  COUNTER ANIMATION
+// ══════════════════════════════════════════════════════
+(function () {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el  = e.target;
+      const end = parseInt(el.dataset.target);
+      if (isNaN(end)) return;
+      let cur = 0, dur = 1800, step = end / (dur / 16);
+      const tick = () => {
+        cur = Math.min(cur + step, end);
+        el.textContent = Math.floor(cur).toLocaleString() + (end >= 1000 ? '+' : '');
+        if (cur < end) requestAnimationFrame(tick);
+      };
+      tick();
+      obs.unobserve(el);
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll('[data-target]').forEach(el => obs.observe(el));
+})();
+
+// ══════════════════════════════════════════════════════
+//  NAV SCROLL EFFECT
+// ══════════════════════════════════════════════════════
+window.addEventListener('scroll', () => {
+  document.getElementById('mainNav').classList.toggle('scrolled', window.scrollY > 60);
+});
+</script>
+</body>
+</html>
